@@ -26,10 +26,12 @@ MODEL_CONFIDENCE_THRESHOLD = 0.55
 # --- merchant extraction -------------------------------------------------
 
 _CHANNEL_PATTERNS = [
-    re.compile(r"^UPI[-/]([A-Za-z0-9 .&_]+?)[-/@]", re.IGNORECASE),
+    re.compile(r"^UPI[-/]([A-Za-z0-9 .&_]+?)(?:[-/@]|$)", re.IGNORECASE),
     re.compile(r"^POS[-/ ]\d*[-/ ]?([A-Za-z0-9 .&_]+)", re.IGNORECASE),
-    re.compile(r"^(?:NEFT|IMPS|RTGS)[-/][A-Z0-9]+[-/]([A-Za-z0-9 .&_]+?)[-/]", re.IGNORECASE),
-    re.compile(r"^(?:ACH|NACH)[-/ ]?(?:D|C)?[-/ ]?([A-Za-z0-9 .&_]+?)[-/]", re.IGNORECASE),
+    re.compile(r"^(?:NEFT|IMPS|RTGS)[-/][A-Z0-9]+[-/]([A-Za-z0-9 .&_]+?)(?:[-/]|$)", re.IGNORECASE),
+    # the D/C debit-credit marker must be followed by a separator, otherwise
+    # a merchant starting with D or C would be swallowed by the marker group
+    re.compile(r"^(?:ACH|NACH)[-/ ](?:[DC][-/ ])?([A-Za-z0-9 .&_]+?)(?:[-/]|$)", re.IGNORECASE),
     re.compile(r"^ATM[-/ ]?(?:WDL|CASH)?[-/ ]?([A-Za-z0-9 .&_]*)", re.IGNORECASE),
 ]
 

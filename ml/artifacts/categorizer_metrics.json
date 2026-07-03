@@ -1,0 +1,29 @@
+{
+  "version": "1.0.0",
+  "train_samples": 900,
+  "test_samples": 300,
+  "accuracy": 0.9967,
+  "macro_f1": 0.9967,
+  "per_class_f1": {
+    "business_income": 1.0,
+    "cash_withdrawal": 1.0,
+    "education": 1.0,
+    "emi_payment": 1.0,
+    "entertainment": 1.0,
+    "fees_charges": 1.0,
+    "food_dining": 1.0,
+    "fuel": 1.0,
+    "groceries": 1.0,
+    "insurance": 0.9655,
+    "investments": 1.0,
+    "medical": 1.0,
+    "rent": 1.0,
+    "salary": 1.0,
+    "shopping": 1.0,
+    "subscriptions": 1.0,
+    "transfers": 1.0,
+    "transport": 0.9677,
+    "travel": 1.0,
+    "utilities": 1.0
+  }
+}
