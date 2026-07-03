@@ -6,7 +6,7 @@ over feature count — contributions are reviewed against that bar.
 ## Getting started
 
 ```bash
-git clone https://github.com/CHAITANYA-2002/finsight360
+git clone https://github.com/CHAITANYA-2002/Finsight360
 cd finsight360/backend
 python -m venv .venv && source .venv/bin/activate   # .venv\Scripts\activate on Windows
 pip install -r requirements-dev.txt

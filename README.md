@@ -4,7 +4,7 @@
 
 **AI-powered financial operating system for individuals, freelancers, and small businesses**
 
-[![CI](https://github.com/CHAITANYA-2002/finsight360/actions/workflows/ci.yml/badge.svg)](https://github.com/CHAITANYA-2002/finsight360/actions/workflows/ci.yml)
+[![CI](https://github.com/CHAITANYA-2002/Finsight360/actions/workflows/ci.yml/badge.svg)](https://github.com/CHAITANYA-2002/Finsight360/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11-blue)
 ![React](https://img.shields.io/badge/react-18-61dafb)
 ![License](https://img.shields.io/badge/license-MIT-green)
