@@ -267,6 +267,33 @@ export interface SearchResult {
   url: string
 }
 
+export interface SavingsGoal {
+  id: number
+  name: string
+  category: string
+  target_amount: string
+  saved_amount: string
+  remaining: string
+  target_date: string | null
+  status: string
+  progress_pct: number
+  monthly_needed: string | null
+  on_track: boolean
+  pace_note: string
+  created_at: string
+}
+
+export interface GoalContribution {
+  id: number
+  amount: string
+  note: string
+  contributed_on: string
+}
+
+export const GOAL_CATEGORIES = [
+  'emergency', 'travel', 'gadget', 'education', 'home', 'vehicle', 'investment', 'other',
+] as const
+
 export const CATEGORIES = [
   'food_dining', 'groceries', 'transport', 'fuel', 'shopping', 'entertainment',
   'utilities', 'rent', 'emi_payment', 'insurance', 'medical', 'education',

@@ -13,6 +13,7 @@ import {
   Settings,
   Sparkles,
   Sun,
+  Target,
   TrendingUp,
   X,
 } from 'lucide-react'
@@ -39,6 +40,7 @@ const NAV_GROUPS: { heading: string; items: { to: string; label: string; icon: t
   {
     heading: 'Growth',
     items: [
+      { to: '/goals', label: 'Goals', icon: Target },
       { to: '/investments', label: 'Investments', icon: TrendingUp },
       { to: '/insights', label: 'AI Insights', icon: Sparkles },
     ],

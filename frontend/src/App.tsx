@@ -3,6 +3,7 @@ import { Layout } from './components/Layout'
 import { useAuth } from './lib/auth'
 import DashboardPage from './pages/DashboardPage'
 import ExpensesPage from './pages/ExpensesPage'
+import GoalsPage from './pages/GoalsPage'
 import InsightsPage from './pages/InsightsPage'
 import InvestmentsPage from './pages/InvestmentsPage'
 import InvoicesPage from './pages/InvoicesPage'
@@ -38,6 +39,7 @@ export default function App() {
         <Route path="/invoices" element={<InvoicesPage />} />
         <Route path="/invoices/:invoiceId" element={<InvoicesPage />} />
         <Route path="/loans" element={<LoansPage />} />
+        <Route path="/goals" element={<GoalsPage />} />
         <Route path="/investments" element={<InvestmentsPage />} />
         <Route path="/insights" element={<InsightsPage />} />
         <Route path="/settings" element={<SettingsPage />} />

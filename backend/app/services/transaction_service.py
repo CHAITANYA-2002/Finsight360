@@ -1,14 +1,24 @@
-"""Transaction queries, cashflow analytics, anomaly detection, forecasting."""
+"""Transaction queries, manual CRUD, cashflow analytics, anomaly detection,
+forecasting, and export."""
 
+import csv
+import hashlib
+import io
+import uuid
 from datetime import date
 from decimal import Decimal
 
+from fastapi import HTTPException, status
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
+from app.core.events import DomainEvent, bus
 from app.models.expenses import Budget, Transaction
-from app.schemas.expenses import BudgetStatus
+from app.models.tenancy import User
+from app.schemas.expenses import BudgetStatus, TransactionCreate, TransactionEdit
 from app.schemas.platform import CashflowPoint, ForecastPoint
+from app.services import categorization
+from app.services.audit_service import write_audit
 
 TWO_PLACES = Decimal("0.01")
 
@@ -19,6 +29,113 @@ def _dec(value) -> Decimal:
 
 def base_query(tenant_id: int) -> Select:
     return select(Transaction).where(Transaction.tenant_id == tenant_id)
+
+
+def _manual_row_hash(tenant_id: int) -> str:
+    """Manual entries get a unique hash so legitimate same-day/same-amount
+    entries (two ₹200 chais) are never falsely deduped against each other."""
+    return hashlib.sha256(f"manual|{tenant_id}|{uuid.uuid4()}".encode()).hexdigest()
+
+
+def get_transaction(db: Session, tenant_id: int, transaction_id: int) -> Transaction:
+    txn = db.scalar(
+        select(Transaction).where(Transaction.tenant_id == tenant_id, Transaction.id == transaction_id)
+    )
+    if txn is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Transaction not found")
+    return txn
+
+
+def create_manual(db: Session, user: User, data: TransactionCreate) -> Transaction:
+    merchant = data.merchant or categorization.extract_merchant(data.description)
+    if data.category:
+        category, source = data.category, "user"
+    else:
+        category, source = categorization.categorize(data.description, merchant, data.txn_type)
+    txn = Transaction(
+        tenant_id=user.tenant_id,
+        import_batch_id=None,
+        txn_date=data.txn_date,
+        description=data.description,
+        merchant=merchant,
+        category=category,
+        category_source=source,
+        amount=_dec(data.amount),
+        txn_type=data.txn_type,
+        account_name=data.account_name,
+        row_hash=_manual_row_hash(user.tenant_id),
+    )
+    db.add(txn)
+    db.flush()
+    write_audit(db, tenant_id=user.tenant_id, user_id=user.id, action="transaction.created",
+                entity_type="transaction", entity_id=txn.id,
+                meta={"amount": str(txn.amount), "type": txn.txn_type, "category": category})
+    _after_transaction_change(db, user, "transaction.created")
+    db.commit()
+    db.refresh(txn)
+    return txn
+
+
+def edit_transaction(db: Session, user: User, transaction_id: int, data: TransactionEdit) -> Transaction:
+    txn = get_transaction(db, user.tenant_id, transaction_id)
+    fields = data.model_dump(exclude_none=True)
+    if not fields:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "No fields to update")
+    for key, value in fields.items():
+        setattr(txn, key, _dec(value) if key == "amount" else value)
+    if "category" in fields:
+        txn.category_source = "user"
+    write_audit(db, tenant_id=user.tenant_id, user_id=user.id, action="transaction.edited",
+                entity_type="transaction", entity_id=txn.id, meta={"fields": list(fields.keys())})
+    _after_transaction_change(db, user, "transaction.edited")
+    db.commit()
+    db.refresh(txn)
+    return txn
+
+
+def delete_transaction(db: Session, user: User, transaction_id: int) -> None:
+    txn = get_transaction(db, user.tenant_id, transaction_id)
+    write_audit(db, tenant_id=user.tenant_id, user_id=user.id, action="transaction.deleted",
+                entity_type="transaction", entity_id=txn.id,
+                meta={"amount": str(txn.amount), "description": txn.description[:80]})
+    db.delete(txn)
+    _after_transaction_change(db, user, "transaction.deleted")
+    db.commit()
+
+
+def _after_transaction_change(db: Session, user: User, event_name: str) -> None:
+    """Shared side effects: refresh recurring flags, publish so health &
+    insights recompute. Keeps manual edits as 'alive' as CSV imports."""
+    from app.services.recurring_service import refresh_recurring_flags
+
+    refresh_recurring_flags(db, user.tenant_id)
+    bus.publish(db, DomainEvent(name="transactions.imported", tenant_id=user.tenant_id,
+                                user_id=user.id, payload={"trigger": event_name}))
+
+
+def export_csv(
+    db: Session,
+    tenant_id: int,
+    *,
+    category: str | None = None,
+    txn_type: str | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
+) -> str:
+    """Export the tenant's transactions as CSV for their own records."""
+    rows, _ = list_transactions(
+        db, tenant_id, category=category, txn_type=txn_type,
+        date_from=date_from, date_to=date_to, limit=100_000, offset=0,
+    )
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(["Date", "Description", "Merchant", "Category", "Type", "Amount", "Account", "Recurring"])
+    for t in rows:
+        writer.writerow([
+            t.txn_date.isoformat(), t.description, t.merchant, t.category,
+            t.txn_type, f"{t.amount}", t.account_name, "yes" if t.is_recurring else "no",
+        ])
+    return buffer.getvalue()
 
 
 def list_transactions(

@@ -6,6 +6,7 @@ import {
   Landmark,
   ReceiptIndianRupee,
   Sparkles,
+  Target,
   TrendingDown,
   TrendingUp,
   Wallet,
@@ -16,7 +17,7 @@ import { ChartTooltip } from '../components/ChartTooltip'
 import { CardSkeleton, PageHeader, StatCard, StatGridSkeleton, StatusBadge } from '../components/ui'
 import { api, inr } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import type { Dashboard, HealthOut, Insight } from '../lib/types'
+import type { Dashboard, HealthOut, Insight, SavingsGoal } from '../lib/types'
 
 function HealthRing({ score, grade }: { score: number; grade: string }) {
   const radius = 52
@@ -55,6 +56,10 @@ export default function DashboardPage() {
   const { data: insights = [] } = useQuery({
     queryKey: ['insights'],
     queryFn: async () => (await api.get<Insight[]>('/insights')).data,
+  })
+  const { data: goals = [] } = useQuery({
+    queryKey: ['goals'],
+    queryFn: async () => (await api.get<SavingsGoal[]>('/goals')).data,
   })
 
   if (isLoading || !dash) {
@@ -215,6 +220,35 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* savings goals */}
+      {goals.length > 0 && (
+        <div className="card mt-4 p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="flex items-center gap-2 text-sm font-semibold">
+              <Target className="h-4 w-4 text-brand-500" /> Savings goals
+            </h3>
+            <Link to="/goals" className="text-xs font-semibold text-brand-600 hover:underline">Manage goals →</Link>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {goals.slice(0, 3).map((g) => (
+              <Link key={g.id} to="/goals" className="rounded-xl border border-slate-200 p-3 transition-colors hover:border-brand-300 dark:border-slate-800">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="truncate font-medium">{g.name}</span>
+                  <span className="tnum text-xs font-semibold">{g.progress_pct}%</span>
+                </div>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                  <div
+                    className={clsx('h-full rounded-full', g.status === 'achieved' ? 'bg-emerald-500' : g.on_track ? 'bg-brand-500' : 'bg-amber-500')}
+                    style={{ width: `${Math.min(g.progress_pct, 100)}%` }}
+                  />
+                </div>
+                <div className="mt-1.5 text-xs text-ink-400">{inr(g.saved_amount)} of {inr(g.target_amount)}</div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* receivables strip */}
       <div className="mt-4 grid gap-4 sm:grid-cols-3">

@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { AlertTriangle, Repeat, Upload } from 'lucide-react'
+import { AlertTriangle, Download, Pencil, Plus, Repeat, Trash2, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { EmptyState, ErrorNote, Modal, PageHeader, StatCard } from '../components/ui'
-import { api, apiErrorMessage, inr } from '../lib/api'
+import { api, apiErrorMessage, inr, tokenStore } from '../lib/api'
 import { useToast } from '../lib/toast'
 import {
   CATEGORIES,
@@ -31,6 +31,8 @@ export default function ExpensesPage() {
   const [tab, setTab] = useState<Tab>('transactions')
   const [importOpen, setImportOpen] = useState(false)
   const [filter, setFilter] = useState({ category: '', search: '', txn_type: '' })
+  const [addOpen, setAddOpen] = useState(false)
+  const [editTxn, setEditTxn] = useState<Transaction | null>(null)
 
   const { data: txns } = useQuery({
     queryKey: ['transactions', filter],
@@ -72,6 +74,34 @@ export default function ExpensesPage() {
       void queryClient.invalidateQueries({ queryKey: ['transactions'] })
     },
   })
+  const remove = useMutation({
+    mutationFn: async (id: number) => api.delete(`/transactions/${id}`),
+    onSuccess: () => {
+      toast.success('Transaction deleted')
+      void queryClient.invalidateQueries()
+    },
+  })
+
+  const exportCsv = () => {
+    const params = new URLSearchParams()
+    if (filter.category) params.set('category', filter.category)
+    if (filter.txn_type) params.set('txn_type', filter.txn_type)
+    // fetch with auth then trigger a download (endpoint requires the bearer token)
+    fetch(`/api/v1/transactions/export?${params}`, {
+      headers: { Authorization: `Bearer ${tokenStore.access}` },
+    })
+      .then((r) => r.blob())
+      .then((blob) => {
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = 'finsight-transactions.csv'
+        a.click()
+        URL.revokeObjectURL(url)
+        toast.success('Export ready', 'finsight-transactions.csv downloaded')
+      })
+      .catch(() => toast.error('Export failed'))
+  }
 
   const monthlySubs = recurring
     .filter((r) => r.is_subscription)
@@ -81,11 +111,19 @@ export default function ExpensesPage() {
     <div className="mx-auto max-w-6xl">
       <PageHeader
         title="Expense Intelligence"
-        subtitle="Bank imports, auto-categorization, budgets, subscriptions, anomalies."
+        subtitle="Add your own, import a bank CSV — then budgets, subscriptions, and anomalies."
         actions={
-          <button className="btn-primary" onClick={() => setImportOpen(true)}>
-            <Upload className="h-4 w-4" /> Import CSV
-          </button>
+          <>
+            <button className="btn-secondary" onClick={exportCsv} title="Export to CSV">
+              <Download className="h-4 w-4" /> Export
+            </button>
+            <button className="btn-secondary" onClick={() => setImportOpen(true)}>
+              <Upload className="h-4 w-4" /> Import
+            </button>
+            <button className="btn-primary" onClick={() => setAddOpen(true)}>
+              <Plus className="h-4 w-4" /> Add transaction
+            </button>
+          </>
         }
       />
 
@@ -151,11 +189,12 @@ export default function ExpensesPage() {
                   <th className="px-4 py-2.5">Merchant / description</th>
                   <th className="px-4 py-2.5">Category</th>
                   <th className="px-4 py-2.5 text-right">Amount</th>
+                  <th className="px-4 py-2.5" />
                 </tr>
               </thead>
               <tbody>
                 {(txns?.items ?? []).map((t) => (
-                  <tr key={t.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50 dark:border-slate-800/60 dark:hover:bg-slate-800/40">
+                  <tr key={t.id} className="group border-b border-slate-100 last:border-0 hover:bg-slate-50 dark:border-slate-800/60 dark:hover:bg-slate-800/40">
                     <td className="whitespace-nowrap px-4 py-2.5 text-slate-500">{t.txn_date}</td>
                     <td className="max-w-md px-4 py-2.5">
                       <div className="flex items-center gap-1.5 font-medium">
@@ -179,12 +218,24 @@ export default function ExpensesPage() {
                     <td className={clsx('whitespace-nowrap px-4 py-2.5 text-right font-semibold tabular-nums', t.txn_type === 'credit' ? 'text-emerald-600' : '')}>
                       {t.txn_type === 'credit' ? '+' : '−'}{inr(t.amount, 2)}
                     </td>
+                    <td className="whitespace-nowrap px-2 py-2.5">
+                      <div className="flex justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                        <button onClick={() => setEditTxn(t)} className="rounded-md p-1.5 text-slate-400 hover:bg-slate-200 hover:text-brand-600 dark:hover:bg-slate-700" title="Edit">
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button onClick={() => { if (confirm('Delete this transaction?')) remove.mutate(t.id) }} className="rounded-md p-1.5 text-slate-400 hover:bg-slate-200 hover:text-rose-600 dark:hover:bg-slate-700" title="Delete">
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
             {txns && txns.items.length === 0 && (
-              <div className="p-8 text-center text-sm text-slate-400">No transactions match. Import a bank CSV to get started.</div>
+              <div className="p-10 text-center text-sm text-slate-400">
+                No transactions yet. Click <b>Add transaction</b> to log one, or <b>Import</b> a bank CSV.
+              </div>
             )}
           </div>
         </div>
@@ -249,7 +300,98 @@ export default function ExpensesPage() {
       )}
 
       <ImportModal open={importOpen} onClose={() => setImportOpen(false)} />
+      <TransactionModal open={addOpen} onClose={() => setAddOpen(false)} />
+      {editTxn && <TransactionModal open onClose={() => setEditTxn(null)} existing={editTxn} />}
     </div>
+  )
+}
+
+function TransactionModal({ open, onClose, existing }: { open: boolean; onClose: () => void; existing?: Transaction }) {
+  const queryClient = useQueryClient()
+  const toast = useToast()
+  const isEdit = Boolean(existing)
+  const [form, setForm] = useState({
+    txn_date: existing?.txn_date ?? new Date().toISOString().slice(0, 10),
+    description: existing?.description ?? '',
+    merchant: existing?.merchant ?? '',
+    amount: existing ? String(existing.amount) : '',
+    txn_type: existing?.txn_type ?? 'debit',
+    category: existing?.category ?? '',
+  })
+  const [error, setError] = useState<string | null>(null)
+  const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    setForm((f) => ({ ...f, [k]: e.target.value }))
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const payload: Record<string, unknown> = {
+        txn_date: form.txn_date,
+        description: form.description,
+        amount: form.amount,
+        txn_type: form.txn_type,
+        merchant: form.merchant || undefined,
+        category: form.category || undefined,
+      }
+      return isEdit
+        ? api.put(`/transactions/${existing!.id}`, payload)
+        : api.post('/transactions', payload)
+    },
+    onSuccess: () => {
+      toast.success(isEdit ? 'Transaction updated' : 'Transaction added',
+        isEdit ? undefined : 'Categorized and health score refreshed.')
+      setError(null)
+      onClose()
+      void queryClient.invalidateQueries()
+    },
+    onError: (e) => setError(apiErrorMessage(e)),
+  })
+
+  return (
+    <Modal open={open} onClose={onClose} title={isEdit ? 'Edit transaction' : 'Add transaction'}
+      subtitle={isEdit ? undefined : 'Log an expense or income by hand.'}>
+      <div className="space-y-3">
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="label">Type</label>
+            <select className="input" value={form.txn_type} onChange={set('txn_type')}>
+              <option value="debit">Expense (debit)</option>
+              <option value="credit">Income (credit)</option>
+            </select>
+          </div>
+          <div>
+            <label className="label">Amount (₹)</label>
+            <input className="input" type="number" min="0.01" step="0.01" value={form.amount} onChange={set('amount')} autoFocus={!isEdit} />
+          </div>
+        </div>
+        <div>
+          <label className="label">Description</label>
+          <input className="input" value={form.description} onChange={set('description')} placeholder="Lunch with team / Client payment" />
+        </div>
+        <div className="grid grid-cols-3 gap-3">
+          <div>
+            <label className="label">Date</label>
+            <input className="input" type="date" value={form.txn_date} onChange={set('txn_date')} />
+          </div>
+          <div>
+            <label className="label">Merchant</label>
+            <input className="input" value={form.merchant} onChange={set('merchant')} placeholder="auto" />
+          </div>
+          <div>
+            <label className="label">Category</label>
+            <select className="input" value={form.category} onChange={set('category')}>
+              <option value="">Auto-detect</option>
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>{prettyCategory(c)}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <ErrorNote message={error} />
+        <button className="btn-primary w-full" disabled={!form.description || !form.amount || save.isPending} onClick={() => save.mutate()}>
+          {isEdit ? 'Save changes' : 'Add transaction'}
+        </button>
+      </div>
+    </Modal>
   )
 }
 

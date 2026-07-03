@@ -77,6 +77,9 @@ def wire_events() -> None:
     for name in STATE_CHANGING_EVENTS:
         bus.subscribe(name, _recalculate_health)
         bus.subscribe(name, _refresh_insights)
+    # Goals don't feed the health score, but changing one can create or clear a
+    # "behind on goal" insight, so refresh insights only.
+    bus.subscribe("goal.changed", _refresh_insights)
     bus.subscribe("invoice.paid", _notify_invoice_paid)
     bus.subscribe("transactions.imported", _notify_import)
     logger.info("event bus wired: %d state-changing events", len(STATE_CHANGING_EVENTS))

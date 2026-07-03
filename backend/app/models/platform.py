@@ -21,6 +21,7 @@ INSIGHT_TYPES = (
     "collection_risk",
     "rebalancing",
     "affordability",
+    "savings_goal",
 )
 
 INSIGHT_SEVERITIES = ("info", "warning", "critical")

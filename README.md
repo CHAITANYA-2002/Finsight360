@@ -21,12 +21,18 @@ every module feeds every other module.*
 | Module | What you get |
 |---|---|
 | **Executive Workspace** | Health score, net worth, cashflow, upcoming bills/EMIs, receivables, AI insights, activity — one screen. Global search + `Ctrl K` command palette. |
-| **Expense Intelligence** | CSV import for **HDFC / ICICI / SBI / Axis / generic** formats, merchant recognition for UPI/NEFT/POS/ACH narrations, ML + rule categorization, budgets with pace tracking, recurring & subscription detection, anomaly detection, cashflow forecasting. |
+| **Expense Intelligence** | **Manual add / edit / delete** of any expense or income, **CSV import** for **HDFC / ICICI / SBI / Axis / generic** formats, **CSV export** of your data, merchant recognition for UPI/NEFT/POS/ACH narrations, ML + rule categorization, budgets with pace tracking, recurring & subscription detection, anomaly detection, cashflow forecasting. |
+| **Savings Goals** | Set a target (emergency fund, a trip, a gadget) with an optional deadline, log contributions, and get honest pace tracking — on-track vs behind-schedule with the exact monthly amount needed to catch up. Falling behind raises an AI insight; hitting the target fires a celebration. |
 | **Invoices & Receivables** | Clients, GST line items, a **lifecycle state machine** (draft → sent → partially_paid → paid / overdue / cancelled), payment recording, aging buckets, reminder templates. Paid invoices are immutable. |
 | **Loan & Credit Center** | Reducing-balance EMI engine, amortization schedules, **FOIR affordability verdicts**, refinancing simulation with break-even analysis, debt health. |
 | **Investment Center** | Portfolios & holdings, allocation, HHI diversification score, **volatility / Sharpe / beta / VaR** from stored price history, rebalancing suggestions. |
 | **Financial Health Engine** | One 0–100 score from 8 weighted pillars — every point explainable, recalculated on every business event, tracked over time. |
 | **AI Insight Engine** | Not a chatbot: analyzers that emit *explained* insights — spending anomalies, projected liquidity shortfalls, FOIR warnings, subscription waste, collection risk, portfolio concentration & drift. Every insight says **why** and **what to do**. |
+
+Built for two ways of working: **import a bank statement** and let the engine
+categorize everything, or **track by hand** — add each expense as it happens,
+edit or delete freely, and set savings goals. Either way, every change flows
+into the same financial engine.
 
 ## The connected-events architecture
 

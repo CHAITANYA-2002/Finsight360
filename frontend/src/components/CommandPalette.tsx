@@ -7,6 +7,7 @@ import {
   ReceiptIndianRupee,
   Search,
   Sparkles,
+  Target,
   TrendingUp,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -19,6 +20,7 @@ const COMMANDS = [
   { label: 'Go to Expenses', to: '/expenses', icon: ReceiptIndianRupee, keywords: 'transactions import budget' },
   { label: 'Go to Invoices', to: '/invoices', icon: FileText, keywords: 'receivables clients billing' },
   { label: 'Go to Loans', to: '/loans', icon: CreditCard, keywords: 'emi debt credit refinance' },
+  { label: 'Go to Goals', to: '/goals', icon: Target, keywords: 'savings goal target emergency fund' },
   { label: 'Go to Investments', to: '/investments', icon: TrendingUp, keywords: 'portfolio risk sharpe' },
   { label: 'Go to AI Insights', to: '/insights', icon: Sparkles, keywords: 'recommendations alerts' },
 ]

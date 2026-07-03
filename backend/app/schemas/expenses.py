@@ -26,6 +26,30 @@ class TransactionUpdate(BaseModel):
     category: str = Field(pattern=f"^({'|'.join(CATEGORIES)})$")
 
 
+class TransactionCreate(BaseModel):
+    """Manual transaction entry — for users tracking on their own."""
+
+    txn_date: date
+    description: str = Field(min_length=1, max_length=280)
+    amount: Decimal = Field(gt=0)
+    txn_type: str = Field(pattern="^(debit|credit)$")
+    category: str | None = Field(default=None, pattern=f"^({'|'.join(CATEGORIES)})$")
+    merchant: str | None = Field(default=None, max_length=120)
+    account_name: str = Field(default="primary", max_length=80)
+
+
+class TransactionEdit(BaseModel):
+    """Full edit of a transaction (any subset of fields)."""
+
+    txn_date: date | None = None
+    description: str | None = Field(default=None, min_length=1, max_length=280)
+    amount: Decimal | None = Field(default=None, gt=0)
+    txn_type: str | None = Field(default=None, pattern="^(debit|credit)$")
+    category: str | None = Field(default=None, pattern=f"^({'|'.join(CATEGORIES)})$")
+    merchant: str | None = Field(default=None, max_length=120)
+    account_name: str | None = Field(default=None, max_length=80)
+
+
 class ImportResult(BaseModel):
     batch_id: int
     bank_format: str

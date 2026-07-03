@@ -56,7 +56,7 @@ def create_app() -> FastAPI:
     async def security_and_rate_limit(request: Request, call_next):
         return await _security_middleware(request, call_next, limiter, settings)
 
-    from app.api.v1 import auth, invoices, investments, loans, platform, transactions
+    from app.api.v1 import auth, goals, invoices, investments, loans, platform, transactions
 
     prefix = "/api/v1"
     app.include_router(auth.router, prefix=prefix)
@@ -66,6 +66,7 @@ def create_app() -> FastAPI:
     app.include_router(invoices.client_router, prefix=prefix)
     app.include_router(loans.router, prefix=prefix)
     app.include_router(investments.router, prefix=prefix)
+    app.include_router(goals.router, prefix=prefix)
     app.include_router(platform.router, prefix=prefix)
 
     @app.get("/healthz", tags=["ops"])

@@ -12,7 +12,7 @@ Run: python -m app.seed.demo   (or SEED_ON_STARTUP=true)
 import hashlib
 import logging
 import random
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -20,6 +20,7 @@ from sqlalchemy import select
 from app.core.database import SessionLocal, init_db
 from app.core.events import DomainEvent, bus
 from app.models.expenses import Budget, Transaction
+from app.models.goals import GoalContribution, SavingsGoal
 from app.models.investing import AssetPrice, Holding, Portfolio
 from app.models.invoicing import Client, Invoice, InvoiceItem, InvoicePayment
 from app.models.lending import Loan
@@ -192,6 +193,31 @@ def seed_demo() -> None:
             Loan(tenant_id=tenant.id, name="MacBook upgrade", loan_type="personal", lender="Bajaj Finserv",
                  principal=Decimal("180000"), annual_rate=Decimal("13.5"), tenure_months=18,
                  start_date=today - timedelta(days=120)),
+        ])
+
+        # --- savings goals ------------------------------------------------
+        def goal(name, category, target, months, saved_ratio, started_days_ago):
+            g = SavingsGoal(
+                tenant_id=tenant.id, name=name, category=category, target_amount=Decimal(target),
+                target_date=today + timedelta(days=months * 30),
+            )
+            g.created_at = datetime.now(timezone.utc) - timedelta(days=started_days_ago)
+            saved = Decimal(str(round(target * saved_ratio)))
+            if saved > 0:
+                # a few contributions over the elapsed period
+                n = 3
+                per = (saved / n).quantize(Decimal("0.01"))
+                for i in range(n):
+                    g.contributions.append(GoalContribution(
+                        tenant_id=tenant.id, amount=per, note="Monthly transfer",
+                        contributed_on=today - timedelta(days=started_days_ago - i * 20),
+                    ))
+            return g
+
+        db.add_all([
+            goal("Emergency fund", "emergency", 600000, 12, 0.55, 180),
+            goal("Goa trip", "travel", 80000, 5, 0.20, 60),
+            goal("New camera", "gadget", 120000, 8, 0.05, 40),
         ])
 
         # --- portfolio + 180 days of prices ------------------------------

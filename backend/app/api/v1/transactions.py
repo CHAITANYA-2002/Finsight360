@@ -1,7 +1,7 @@
 from datetime import date
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, UploadFile
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -16,6 +16,8 @@ from app.schemas.expenses import (
     BudgetStatus,
     ImportResult,
     RecurringGroup,
+    TransactionCreate,
+    TransactionEdit,
     TransactionOut,
     TransactionUpdate,
 )
@@ -43,6 +45,36 @@ def list_transactions(
         date_from=date_from, date_to=date_to, limit=limit, offset=offset,
     )
     return {"total": total, "items": [TransactionOut.model_validate(r) for r in rows]}
+
+
+@router.post("", response_model=TransactionOut, status_code=201)
+def add_transaction(
+    req: TransactionCreate,
+    user: User = Depends(require_role("member")),
+    db: Session = Depends(get_db),
+):
+    """Manually record an expense or income — for tracking on your own."""
+    return transaction_service.create_manual(db, user, req)
+
+
+@router.get("/export")
+def export_transactions(
+    category: str | None = None,
+    txn_type: str | None = Query(default=None, pattern="^(debit|credit)$"),
+    date_from: date | None = None,
+    date_to: date | None = None,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Download the workspace's transactions as a CSV file."""
+    body = transaction_service.export_csv(
+        db, user.tenant_id, category=category, txn_type=txn_type, date_from=date_from, date_to=date_to
+    )
+    return Response(
+        content=body,
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=finsight-transactions.csv"},
+    )
 
 
 @router.post("/import", response_model=ImportResult, status_code=201)
@@ -95,6 +127,27 @@ def recategorize(
                 entity_type="transaction", entity_id=txn.id, meta={"from": old, "to": req.category})
     db.commit()
     return txn
+
+
+@router.put("/{transaction_id}", response_model=TransactionOut)
+def edit_transaction(
+    transaction_id: int,
+    req: TransactionEdit,
+    user: User = Depends(require_role("member")),
+    db: Session = Depends(get_db),
+):
+    """Edit any field of a transaction — fix a wrong amount, date, or note."""
+    return transaction_service.edit_transaction(db, user, transaction_id, req)
+
+
+@router.delete("/{transaction_id}", status_code=204)
+def delete_transaction(
+    transaction_id: int,
+    user: User = Depends(require_role("member")),
+    db: Session = Depends(get_db),
+):
+    """Delete a transaction — remove a mistaken or duplicate entry."""
+    transaction_service.delete_transaction(db, user, transaction_id)
 
 
 @router.get("/cashflow", response_model=list[CashflowPoint])

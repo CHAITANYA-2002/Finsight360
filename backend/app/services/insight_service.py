@@ -213,6 +213,27 @@ def _budget_recommendations(db: Session, tenant_id: int) -> list[dict]:
     return out[:4]
 
 
+def _savings_goals(db: Session, tenant_id: int) -> list[dict]:
+    from app.services import goal_service
+
+    out = []
+    for goal in goal_service.list_goals(db, tenant_id):
+        if goal.status == "achieved":
+            continue
+        if not goal.on_track and goal.target_date:
+            out.append(_candidate(
+                "savings_goal", "warning",
+                f"Behind on '{goal.name}' goal",
+                f"You've saved ₹{goal.saved_amount:,.0f} of ₹{goal.target_amount:,.0f} "
+                f"({goal.progress_pct:.0f}%). {goal.pace_note}",
+                f"Set up an automatic transfer of about ₹{goal.monthly_needed:,.0f}/month to get back on pace."
+                if goal.monthly_needed else "Add a contribution to move this goal forward.",
+                f"goal:behind:{goal.id}",
+                data={"goal_id": goal.id, "progress": goal.progress_pct},
+            ))
+    return out[:3]
+
+
 ANALYZERS = (
     _spending_anomalies,
     _cashflow_risks,
@@ -221,6 +242,7 @@ ANALYZERS = (
     _collection_risks,
     _investment_insights,
     _budget_recommendations,
+    _savings_goals,
 )
 
 

@@ -36,9 +36,13 @@ endpoints.
 | Endpoint | Notes |
 |---|---|
 | `GET /transactions` | Filters: `category, txn_type, search, date_from, date_to, limit, offset` |
+| `POST /transactions` | **Manually add** an expense/income; auto-categorizes if no category given |
+| `PUT /transactions/{id}` | **Full edit** — amount, date, description, merchant, type, category |
+| `DELETE /transactions/{id}` | **Delete** a mistaken/duplicate entry |
+| `GET /transactions/export` | **Download CSV** of transactions (honors category/type/date filters) |
 | `POST /transactions/import` | multipart CSV; detects HDFC/ICICI/SBI/Axis/generic; 409 on duplicate file |
 | `GET /transactions/imports` | Import batch history with dedup counts |
-| `PATCH /transactions/{id}` | Recategorize (marks `category_source=user`) |
+| `PATCH /transactions/{id}` | Recategorize only (marks `category_source=user`) |
 | `GET /transactions/cashflow?months=` | Monthly inflow/outflow/net |
 | `GET /transactions/forecast?horizon=` | Holt forecast with 80% band; empty if <4 months history |
 | `GET /transactions/anomalies` | Robust z-score outliers with explanations |
@@ -77,6 +81,16 @@ endpoints.
 | `GET /investments/overview` | Value, P&L, allocation, diversification, concentration flag |
 | `GET /investments/risk` | Volatility, Sharpe, beta, VaR — `null` + `data_note` when history is insufficient |
 | `GET /investments/rebalance` | Target-allocation drift suggestions |
+
+## Savings Goals
+
+| Endpoint | Notes |
+|---|---|
+| `GET /goals` | Goals with computed progress, pace, and monthly-needed |
+| `POST /goals` | Create a goal (name, category, target_amount, optional target_date) |
+| `DELETE /goals/{id}` | Delete a goal and its contributions |
+| `POST /goals/{id}/contributions` | Add a contribution; returns updated goal, fires achievement notification |
+| `GET /goals/{id}/contributions` | Contribution history |
 
 ## Platform
 

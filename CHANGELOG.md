@@ -3,6 +3,28 @@
 All notable changes to FinSight 360 are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com) · Versioning: [SemVer](https://semver.org).
 
+## [1.1.0] — 2026-07-04
+
+Self-tracker release — the platform no longer requires a bank CSV to be useful.
+
+### Added
+- **Manual transactions**: add an expense or income by hand (auto-categorized),
+  fully edit any field, and delete mistaken entries. Same event chain as
+  imports — health score, insights, and recurring detection all refresh.
+- **CSV export**: download your transactions (respecting active filters).
+- **Savings Goals**: set a target with an optional deadline, log contributions,
+  and see honest pace tracking — on-track vs behind-schedule with the exact
+  monthly amount needed to catch up. Achieving a goal fires a celebration
+  notification; falling behind raises an AI insight. Dashboard goal widget +
+  dedicated Goals page.
+- 15 new backend tests (60 total) covering manual CRUD, export, dedup safety
+  for identical manual entries, and goal lifecycle/pace/isolation.
+
+### Design
+- Premium split-screen login, grouped sidebar nav + mobile drawer, toast
+  feedback on every action, loading skeletons, richer stat cards, themed
+  charts, code-split bundle. (Shipped alongside this release.)
+
 ## [1.0.0] — 2026-07-03
 
 First release: the connected financial operating system.
