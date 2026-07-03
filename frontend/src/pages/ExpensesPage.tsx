@@ -4,6 +4,7 @@ import { AlertTriangle, Repeat, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { EmptyState, ErrorNote, Modal, PageHeader, StatCard } from '../components/ui'
 import { api, apiErrorMessage, inr } from '../lib/api'
+import { useToast } from '../lib/toast'
 import {
   CATEGORIES,
   prettyCategory,
@@ -62,10 +63,14 @@ export default function ExpensesPage() {
     queryFn: async () => (await api.get<ForecastPoint[]>('/transactions/forecast')).data,
   })
 
+  const toast = useToast()
   const recategorize = useMutation({
     mutationFn: async ({ id, category }: { id: number; category: string }) =>
       api.patch(`/transactions/${id}`, { category }),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['transactions'] }),
+    onSuccess: () => {
+      toast.success('Category updated')
+      void queryClient.invalidateQueries({ queryKey: ['transactions'] })
+    },
   })
 
   const monthlySubs = recurring
@@ -250,6 +255,7 @@ export default function ExpensesPage() {
 
 function BudgetsTab({ budgets }: { budgets: BudgetStatus[] }) {
   const queryClient = useQueryClient()
+  const toast = useToast()
   const [form, setForm] = useState({ category: 'food_dining', monthly_limit: '' })
   const [error, setError] = useState<string | null>(null)
 
@@ -258,6 +264,7 @@ function BudgetsTab({ budgets }: { budgets: BudgetStatus[] }) {
     onSuccess: () => {
       setError(null)
       setForm((f) => ({ ...f, monthly_limit: '' }))
+      toast.success('Budget saved', `${prettyCategory(form.category)} · ${inr(form.monthly_limit)}/mo`)
       void queryClient.invalidateQueries({ queryKey: ['budgets'] })
     },
     onError: (e) => setError(apiErrorMessage(e)),
@@ -315,6 +322,7 @@ function BudgetsTab({ budgets }: { budgets: BudgetStatus[] }) {
 
 function ImportModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const queryClient = useQueryClient()
+  const toast = useToast()
   const fileRef = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<{ imported_count: number; duplicate_count: number; error_count: number; bank_format: string } | null>(null)
@@ -328,6 +336,7 @@ function ImportModal({ open, onClose }: { open: boolean; onClose: () => void }) 
     onSuccess: (data) => {
       setError(null)
       setResult(data)
+      toast.success(`${data.imported_count} transactions imported`, 'Health score & insights refreshed.')
       void queryClient.invalidateQueries()
     },
     onError: (e) => {

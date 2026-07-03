@@ -3,11 +3,13 @@ import { useState } from 'react'
 import { ErrorNote, PageHeader } from '../components/ui'
 import { api, apiErrorMessage } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { useToast } from '../lib/toast'
 import type { AuditEntry, User } from '../lib/types'
 
 export default function SettingsPage() {
   const { user, reload } = useAuth()
   const queryClient = useQueryClient()
+  const toast = useToast()
   const isAdmin = user && ['owner', 'admin'].includes(user.role)
 
   const [profile, setProfile] = useState({ full_name: user?.full_name ?? '', monthly_income: user?.monthly_income ?? '' })
@@ -30,6 +32,7 @@ export default function SettingsPage() {
     mutationFn: async () => api.patch('/auth/me', profile),
     onSuccess: async () => {
       setProfileMsg('Saved.')
+      toast.success('Profile updated', 'FOIR & health scoring will use the new income.')
       await reload()
     },
     onError: (e) => setProfileMsg(apiErrorMessage(e)),
@@ -38,6 +41,7 @@ export default function SettingsPage() {
     mutationFn: async () => api.post('/auth/users', invite),
     onSuccess: () => {
       setInviteErr(null)
+      toast.success('Member invited', `${invite.full_name} · ${invite.role}`)
       setInvite({ email: '', password: '', full_name: '', role: 'member' })
       void queryClient.invalidateQueries({ queryKey: ['users'] })
     },

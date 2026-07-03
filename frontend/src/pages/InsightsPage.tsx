@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { RefreshCcw, Sparkles, X } from 'lucide-react'
 import { EmptyState, PageHeader, StatusBadge } from '../components/ui'
 import { api } from '../lib/api'
+import { useToast } from '../lib/toast'
 import type { HealthOut, Insight } from '../lib/types'
 
 export default function InsightsPage() {
@@ -15,9 +16,13 @@ export default function InsightsPage() {
     queryFn: async () => (await api.get<HealthOut>('/health-score')).data,
   })
 
+  const toast = useToast()
   const refresh = useMutation({
     mutationFn: async () => api.post('/insights/refresh'),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['insights'] }),
+    onSuccess: () => {
+      toast.success('Re-analyzed', 'Insights refreshed from your latest data.')
+      void queryClient.invalidateQueries({ queryKey: ['insights'] })
+    },
   })
   const dismiss = useMutation({
     mutationFn: async (id: number) => api.post(`/insights/${id}/dismiss`),

@@ -3,6 +3,7 @@ import { Calculator, Plus, RefreshCcw } from 'lucide-react'
 import { useState } from 'react'
 import { ErrorNote, Modal, PageHeader, StatCard, StatusBadge } from '../components/ui'
 import { api, apiErrorMessage, inr, pct } from '../lib/api'
+import { useToast } from '../lib/toast'
 import type { AmortizationRow, DebtOverview, Loan } from '../lib/types'
 
 export default function LoansPage() {
@@ -21,9 +22,13 @@ export default function LoansPage() {
     queryFn: async () => (await api.get<DebtOverview>('/loans/overview')).data,
   })
 
+  const toast = useToast()
   const close = useMutation({
     mutationFn: async (id: number) => api.post(`/loans/${id}/close`),
-    onSuccess: () => void queryClient.invalidateQueries(),
+    onSuccess: () => {
+      toast.success('Loan closed', 'Debt overview & health score updated.')
+      void queryClient.invalidateQueries()
+    },
   })
 
   return (
@@ -120,13 +125,19 @@ export default function LoansPage() {
 
 function NewLoanModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const queryClient = useQueryClient()
+  const toast = useToast()
   const [form, setForm] = useState({
     name: '', loan_type: 'personal', lender: '', principal: '', annual_rate: '', tenure_months: '', start_date: new Date().toISOString().slice(0, 10),
   })
   const [error, setError] = useState<string | null>(null)
   const save = useMutation({
     mutationFn: async () => api.post('/loans', { ...form, tenure_months: Number(form.tenure_months) }),
-    onSuccess: () => { setError(null); onClose(); void queryClient.invalidateQueries() },
+    onSuccess: () => {
+      setError(null)
+      toast.success('Loan added', 'FOIR & debt health recalculated.')
+      onClose()
+      void queryClient.invalidateQueries()
+    },
     onError: (e) => setError(apiErrorMessage(e)),
   })
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm((f) => ({ ...f, [k]: e.target.value }))

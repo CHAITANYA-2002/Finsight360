@@ -3,8 +3,10 @@ import clsx from 'clsx'
 import { Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
+import { ChartTooltip } from '../components/ChartTooltip'
 import { EmptyState, ErrorNote, Modal, PageHeader, StatCard } from '../components/ui'
 import { api, apiErrorMessage, inr } from '../lib/api'
+import { useToast } from '../lib/toast'
 import type { InvestmentOverview, Portfolio, RebalanceSuggestion, RiskMetrics } from '../lib/types'
 
 const PIE_COLORS = ['#3380ff', '#10b981', '#f59e0b', '#8b5cf6', '#f43f5e', '#14b8a6', '#64748b']
@@ -30,9 +32,13 @@ export default function InvestmentsPage() {
     queryFn: async () => (await api.get<RebalanceSuggestion[]>('/investments/rebalance')).data,
   })
 
+  const toast = useToast()
   const removeHolding = useMutation({
     mutationFn: async (id: number) => api.delete(`/investments/holdings/${id}`),
-    onSuccess: () => void queryClient.invalidateQueries(),
+    onSuccess: () => {
+      toast.success('Holding removed')
+      void queryClient.invalidateQueries()
+    },
   })
 
   const holdings = portfolios.flatMap((p) => p.holdings)
@@ -132,7 +138,7 @@ export default function InvestmentsPage() {
                           <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
                         ))}
                       </Pie>
-                      <Tooltip formatter={(v) => inr(Number(v))} contentStyle={{ borderRadius: 12, fontSize: 12 }} />
+                      <Tooltip content={<ChartTooltip />} />
                     </PieChart>
                   </ResponsiveContainer>
                 </div>
@@ -212,6 +218,7 @@ export default function InvestmentsPage() {
 
 function AddHoldingModal({ open, onClose, portfolios }: { open: boolean; onClose: () => void; portfolios: Portfolio[] }) {
   const queryClient = useQueryClient()
+  const toast = useToast()
   const [form, setForm] = useState({
     portfolio: '', symbol: '', name: '', asset_class: 'equity', sector: '', quantity: '', avg_buy_price: '', current_price: '',
   })
@@ -231,7 +238,12 @@ function AddHoldingModal({ open, onClose, portfolios }: { open: boolean; onClose
       const { portfolio: _p, ...holding } = form
       return api.post(`/investments/portfolios/${portfolioId}/holdings`, holding)
     },
-    onSuccess: () => { setError(null); onClose(); void queryClient.invalidateQueries() },
+    onSuccess: () => {
+      setError(null)
+      toast.success('Holding added', `${form.symbol.toUpperCase()} · diversification & risk updated.`)
+      onClose()
+      void queryClient.invalidateQueries()
+    },
     onError: (e) => setError(apiErrorMessage(e)),
   })
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm((f) => ({ ...f, [k]: e.target.value }))

@@ -3,6 +3,7 @@ import { FileText, Mail, Plus, Send, UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { ErrorNote, Modal, PageHeader, StatCard, StatusBadge } from '../components/ui'
 import { api, apiErrorMessage, inr } from '../lib/api'
+import { useToast } from '../lib/toast'
 import type { Client, Invoice, ReceivablesSummary } from '../lib/types'
 
 export default function InvoicesPage() {
@@ -117,11 +118,13 @@ export default function InvoicesPage() {
 }
 
 function NewClientModal({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: () => void }) {
+  const toast = useToast()
   const [form, setForm] = useState({ name: '', email: '', phone: '', gstin: '', address: '' })
   const [error, setError] = useState<string | null>(null)
   const save = useMutation({
     mutationFn: async () => api.post('/clients', form),
     onSuccess: () => {
+      toast.success('Client added', form.name)
       onSaved()
       onClose()
       setForm({ name: '', email: '', phone: '', gstin: '', address: '' })
@@ -156,6 +159,7 @@ interface ItemDraft {
 }
 
 function NewInvoiceModal({ open, onClose, clients, onSaved }: { open: boolean; onClose: () => void; clients: Client[]; onSaved: () => void }) {
+  const toast = useToast()
   const today = new Date().toISOString().slice(0, 10)
   const in30 = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10)
   const [clientId, setClientId] = useState('')
@@ -176,6 +180,7 @@ function NewInvoiceModal({ open, onClose, clients, onSaved }: { open: boolean; o
         items: items.filter((it) => it.description && it.unit_price),
       }),
     onSuccess: () => {
+      toast.success('Invoice created', 'Saved as draft — send it when ready.')
       onSaved()
       onClose()
       setItems([{ description: '', quantity: '1', unit_price: '', tax_rate: '18' }])
@@ -255,14 +260,24 @@ function InvoiceDetailModal({
   const [reminder, setReminder] = useState<{ subject: string; body: string } | null>(null)
   const balance = Number(invoice.total) - Number(invoice.amount_paid)
 
+  const toast = useToast()
   const act = useMutation({
     mutationFn: async (action: 'send' | 'cancel') => api.post(`/invoices/${invoice.id}/${action}`),
-    onSuccess: () => { setError(null); onChanged() },
+    onSuccess: (_d, action) => {
+      setError(null)
+      toast.success(action === 'send' ? `${invoice.invoice_number} sent` : `${invoice.invoice_number} cancelled`)
+      onChanged()
+    },
     onError: (e) => setError(apiErrorMessage(e)),
   })
   const pay = useMutation({
     mutationFn: async () => api.post(`/invoices/${invoice.id}/payments`, payment),
-    onSuccess: () => { setError(null); setPayment((p) => ({ ...p, amount: '' })); onChanged() },
+    onSuccess: () => {
+      setError(null)
+      toast.success('Payment recorded', 'Cashflow, health score & receivables updated.')
+      setPayment((p) => ({ ...p, amount: '' }))
+      onChanged()
+    },
     onError: (e) => setError(apiErrorMessage(e)),
   })
   const fetchReminder = useMutation({
