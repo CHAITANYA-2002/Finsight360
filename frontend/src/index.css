@@ -89,4 +89,15 @@
   .text-gradient {
     @apply bg-gradient-to-r from-brand-600 to-brand-400 bg-clip-text text-transparent;
   }
+  /* Whisper-subtle dotted canvas so the workspace reads as a crafted surface,
+     not a flat white void. Barely visible; adds depth without noise. */
+  .fs-canvas {
+    background-color: theme('colors.ink.50');
+    background-image: radial-gradient(theme('colors.slate.200') 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .dark .fs-canvas {
+    background-color: theme('colors.ink.950');
+    background-image: radial-gradient(rgb(148 163 184 / 0.07) 1px, transparent 1px);
+  }
 }

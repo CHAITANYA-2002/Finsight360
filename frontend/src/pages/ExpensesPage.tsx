@@ -3,7 +3,9 @@ import clsx from 'clsx'
 import { AlertTriangle, Download, Pencil, Plus, Repeat, Trash2, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { EmptyState, ErrorNote, Modal, PageHeader, StatCard } from '../components/ui'
+import { EmptyTransactions } from '../components/illustrations'
 import { api, apiErrorMessage, inr, tokenStore } from '../lib/api'
+import { categoryMeta } from '../lib/categoryMeta'
 import { useToast } from '../lib/toast'
 import {
   CATEGORIES,
@@ -197,11 +199,22 @@ export default function ExpensesPage() {
                   <tr key={t.id} className="group border-b border-slate-100 last:border-0 hover:bg-slate-50 dark:border-slate-800/60 dark:hover:bg-slate-800/40">
                     <td className="whitespace-nowrap px-4 py-2.5 text-slate-500">{t.txn_date}</td>
                     <td className="max-w-md px-4 py-2.5">
-                      <div className="flex items-center gap-1.5 font-medium">
-                        {t.merchant}
-                        {t.is_recurring && <Repeat className="h-3 w-3 text-brand-400" aria-label="recurring" />}
+                      <div className="flex items-center gap-3">
+                        <span
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base"
+                          style={{ backgroundColor: `${categoryMeta(t.category).color}1a` }}
+                          aria-hidden
+                        >
+                          {categoryMeta(t.category).glyph}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 font-medium">
+                            <span className="truncate">{t.merchant}</span>
+                            {t.is_recurring && <Repeat className="h-3 w-3 shrink-0 text-brand-400" aria-label="recurring" />}
+                          </div>
+                          <div className="truncate text-xs text-slate-400">{t.description}</div>
+                        </div>
                       </div>
-                      <div className="truncate text-xs text-slate-400">{t.description}</div>
                     </td>
                     <td className="px-4 py-2.5">
                       <select
@@ -233,8 +246,12 @@ export default function ExpensesPage() {
               </tbody>
             </table>
             {txns && txns.items.length === 0 && (
-              <div className="p-10 text-center text-sm text-slate-400">
-                No transactions yet. Click <b>Add transaction</b> to log one, or <b>Import</b> a bank CSV.
+              <div className="flex flex-col items-center px-6 py-12 text-center">
+                <EmptyTransactions className="mb-4 h-28 w-40" />
+                <div className="text-sm font-semibold">No transactions yet</div>
+                <p className="mt-1 max-w-xs text-sm text-slate-400">
+                  Click <b>Add transaction</b> to log one by hand, or <b>Import</b> a bank CSV.
+                </p>
               </div>
             )}
           </div>

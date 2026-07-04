@@ -130,19 +130,26 @@ export function EmptyState({
   title,
   body,
   icon: Icon,
+  illustration,
   action,
 }: {
   title: string
   body: string
   icon?: ComponentType<{ className?: string }>
+  illustration?: ComponentType<{ className?: string }>
   action?: ReactNode
 }) {
+  const Illustration = illustration
   return (
     <div className="card flex flex-col items-center justify-center px-6 py-14 text-center">
-      {Icon && (
-        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-ink-400 dark:bg-ink-800">
-          <Icon className="h-7 w-7" />
-        </div>
+      {Illustration ? (
+        <Illustration className="mb-5 h-32 w-44" />
+      ) : (
+        Icon && (
+          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-ink-400 dark:bg-ink-800">
+            <Icon className="h-7 w-7" />
+          </div>
+        )
       )}
       <div className="text-base font-semibold">{title}</div>
       <p className="mt-1.5 max-w-sm text-sm text-ink-500 dark:text-ink-400">{body}</p>

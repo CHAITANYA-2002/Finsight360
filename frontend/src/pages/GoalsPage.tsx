@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { Plane, PiggyBank, Plus, Target, Trash2, TrendingUp } from 'lucide-react'
 import { useState } from 'react'
 import { EmptyState, ErrorNote, Modal, PageHeader, StatCard } from '../components/ui'
+import { EmptyGoals } from '../components/illustrations'
 import { api, apiErrorMessage, inr } from '../lib/api'
 import { useToast } from '../lib/toast'
 import { GOAL_CATEGORIES, type SavingsGoal } from '../lib/types'
@@ -61,7 +62,7 @@ export default function GoalsPage() {
         <div className="text-sm text-ink-400">Loading goals…</div>
       ) : goals.length === 0 ? (
         <EmptyState
-          icon={Target}
+          illustration={EmptyGoals}
           title="No savings goals yet"
           body="Whether it's a six-month emergency fund or a trip to Goa, a goal turns 'I should save' into a plan you can track."
           action={<button className="btn-primary" onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" /> Create your first goal</button>}

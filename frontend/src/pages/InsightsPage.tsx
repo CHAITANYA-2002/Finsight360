@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { RefreshCcw, Sparkles, X } from 'lucide-react'
 import { EmptyState, PageHeader, StatusBadge } from '../components/ui'
+import { EmptyInsights } from '../components/illustrations'
 import { api } from '../lib/api'
 import { useToast } from '../lib/toast'
 import type { HealthOut, Insight } from '../lib/types'
@@ -69,6 +70,7 @@ export default function InsightsPage() {
       <div className="space-y-3">
         {insights.length === 0 && (
           <EmptyState
+            illustration={EmptyInsights}
             title="No active insights"
             body="The engine analyzes anomalies, liquidity, debt load, subscriptions, collections, and portfolio drift on every business event. Import data or run Re-analyze."
             action={
