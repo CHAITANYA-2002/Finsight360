@@ -3,6 +3,35 @@
 All notable changes to FinSight 360 are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com) · Versioning: [SemVer](https://semver.org).
 
+## [1.1.1] — 2026-08-31
+
+Hardening and test-coverage release. No behaviour changes to any feature.
+
+### Security
+- **A production deployment can no longer boot on the placeholder JWT signing
+  key.** `SECRET_KEY` defaults to `change-me-in-production` so local development
+  needs no configuration, but that value is public in this repository, which
+  means every token it signs is forgeable by anyone. Docker Compose already
+  refused to start without `SECRET_KEY`; a bare
+  `ENVIRONMENT=production uvicorn app.main:app` did not. Settings now reject the
+  placeholder outright when `ENVIRONMENT=production`, with an error naming the
+  variable and how to generate one.
+
+### Added
+- **Frontend test suite (48 tests, Vitest + Testing Library).** The web app had
+  none; CI only typechecked and built it. Covers token storage, the
+  bearer-header interceptor, the 401 refresh-and-retry flow — including that a
+  burst of parallel failures triggers exactly one refresh, and that a 401 on the
+  login page does not redirect and wipe the error message — FastAPI validation
+  error flattening, `en-IN` currency and percentage formatting, category chips,
+  and the auth context's mount, login, register and logout paths.
+- 13 backend tests for settings validation and CORS parsing (**73 backend
+  total**, 121 across both suites).
+- CI now runs `npm test` before the frontend build.
+
+### Fixed
+- The README test badge counted only the backend suite.
+
 ## [1.1.0] — 2026-07-04
 
 Self-tracker release — the platform no longer requires a bank CSV to be useful.

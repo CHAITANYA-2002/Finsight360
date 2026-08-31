@@ -11,7 +11,7 @@
 <a href="https://github.com/CHAITANYA-2002/Finsight360/actions/workflows/ci.yml"><img src="https://github.com/CHAITANYA-2002/Finsight360/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 <img src="https://img.shields.io/badge/backend-FastAPI%20%C2%B7%20SQLAlchemy%202.0-009688" alt="backend">
 <img src="https://img.shields.io/badge/frontend-React%2018%20%C2%B7%20TypeScript%20%C2%B7%20Vite-3b66f5" alt="frontend">
-<img src="https://img.shields.io/badge/tests-60%20passing-3ddc97" alt="tests">
+<img src="https://img.shields.io/badge/tests-121%20passing-3ddc97" alt="tests">
 <img src="https://img.shields.io/badge/license-MIT-555" alt="license">
 </p>
 
@@ -109,9 +109,21 @@ npm install && npm run dev                         # http://localhost:5173
 
 ### Tests
 
+**121 tests**, no services required — both suites run against in-memory
+fixtures, so a fresh clone can verify itself.
+
 ```bash
-cd backend && pytest        # 60 tests: lifecycle rules, EMI math, RBAC, event chain, goals, tenant isolation
+cd backend  && pytest        # 73 tests
+cd frontend && npm test      # 48 tests
 ```
+
+| Suite | Covers |
+|---|---|
+| `backend/tests` | Invoice lifecycle rules, EMI amortisation, RBAC, the domain event chain, goal pacing, tenant isolation, and the settings guard that refuses to boot production on the placeholder signing key. |
+| `frontend/src/**/*.test.ts(x)` | Token storage, the bearer-header interceptor, the 401 refresh-and-retry flow (including that it only refreshes once for a burst of parallel failures), FastAPI error flattening, `en-IN` currency and percentage formatting, category chips, and the auth context's mount, login, register and logout paths. |
+
+CI additionally re-runs the backend suite against **PostgreSQL**, and retrains
+the categoriser to prove the committed artifact is reproducible.
 
 ---
 
